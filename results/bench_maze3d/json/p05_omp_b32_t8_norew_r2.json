@@ -1,0 +1,63 @@
+{
+    "env": "maze3d",
+    "map": "envs/maze3d.txt",
+    "dim": 3,
+    "planner": "batch_omp",
+    "threads": 8,
+    "seed": 3005,
+    "config": {
+        "batch_size": 32,
+        "eps": 3,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 0,
+        "max_iters": 500000,
+        "max_near_radius": 8,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0010260000000004,
+    "vertices": 68289,
+    "plan_length": 917,
+    "path_cost": 427.01713295791188,
+    "time_to_first_solution_s": 2.0014099999999999,
+    "first_solution_cost": 439.14710606224128,
+    "phase_times_s": {
+        "sample":        0.04905300000000333,
+        "nearest":       23.32468299999983,
+        "near":          7.4325650000000021,
+        "choose_parent": 0.13727699999999732,
+        "rewire":        0,
+        "goal_check":    0.0014929999999999969,
+        "densify":       0.000115,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.010486999999999917,
+        "edge":   0.057170000000004807
+    },
+    "counters": {
+        "iterations":            260512,
+        "samples_drawn":         260512,
+        "samples_valid":         68281,
+        "nn_queries":            260512,
+        "near_queries":          68281,
+        "near_set_total_size":   12797929,
+        "cc_config_calls":       260514,
+        "cc_edge_calls":         673382,
+        "edges_added":           68281,
+        "rewires_applied":       0,
+        "goal_connects_tried":   135,
+        "goal_connects_ok":      77
+    },
+    "cost_trace": [
+        [2.0014099999999999, 439.14710606224128],
+        [2.012807, 436.64629188214707],
+        [2.73231, 432.12822902629227],
+        [3.1993170000000002, 431.98577879097559],
+        [3.5289030000000001, 431.11968015143515],
+        [3.7976390000000002, 430.88339006262578],
+        [4.0724260000000001, 427.01713295791188]
+    ]
+}

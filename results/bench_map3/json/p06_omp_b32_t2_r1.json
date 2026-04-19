@@ -1,0 +1,63 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 2,
+    "seed": 2006,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.001436,
+    "vertices": 11911,
+    "plan_length": 337,
+    "path_cost": 6.7946252564037062,
+    "time_to_first_solution_s": 0.0077400000000000004,
+    "first_solution_cost": 7.7171311468714912,
+    "phase_times_s": {
+        "sample":        0.0060610000000001201,
+        "nearest":       7.3059469999999731,
+        "near":          1.1035969999999975,
+        "choose_parent": 0.50620299999999385,
+        "rewire":        0.34279100000000051,
+        "goal_check":    0.00026099999999999951,
+        "densify":       0.000224,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.025648999999995304,
+        "edge":   0.87931399999999549
+    },
+    "counters": {
+        "iterations":            73696,
+        "samples_drawn":         73696,
+        "samples_valid":         11909,
+        "nn_queries":            73696,
+        "near_queries":          11909,
+        "near_set_total_size":   6871162,
+        "cc_config_calls":       73698,
+        "cc_edge_calls":         56458,
+        "edges_added":           11909,
+        "rewires_applied":       20272,
+        "goal_connects_tried":   2,
+        "goal_connects_ok":      2
+    },
+    "cost_trace": [
+        [0.0077400000000000004, 7.7171311468714912],
+        [0.0080309999999999999, 7.6795608343952519],
+        [0.97326599999999996, 7.6282212297492666],
+        [2.5974879999999998, 7.51767971798213],
+        [2.8334259999999998, 7.4368595782222036],
+        [3.618363, 7.188544223783957],
+        [4.2498430000000003, 6.7946252564037062]
+    ]
+}

@@ -1,0 +1,63 @@
+{
+    "env": "maze3d",
+    "map": "envs/maze3d.txt",
+    "dim": 3,
+    "planner": "batch_omp",
+    "threads": 1,
+    "seed": 1002,
+    "config": {
+        "batch_size": 32,
+        "eps": 3,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 8,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0007250000000001,
+    "vertices": 32537,
+    "plan_length": 315,
+    "path_cost": 140.82830828544715,
+    "time_to_first_solution_s": 2.4173149999999999,
+    "first_solution_cost": 151.6699944813345,
+    "phase_times_s": {
+        "sample":        0.0079640000000006182,
+        "nearest":       3.8696820000002914,
+        "near":          1.002721999999963,
+        "choose_parent": 0.033903000000002639,
+        "rewire":        0.040002000000000287,
+        "goal_check":    0.00047500000000000504,
+        "densify":       3.4e-05,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.0055900000000001886,
+        "edge":   0.025687999999994632
+    },
+    "counters": {
+        "iterations":            163872,
+        "samples_drawn":         163872,
+        "samples_valid":         32533,
+        "nn_queries":            163872,
+        "near_queries":          32533,
+        "near_set_total_size":   5492790,
+        "cc_config_calls":       163874,
+        "cc_edge_calls":         438108,
+        "edges_added":           32533,
+        "rewires_applied":       121840,
+        "goal_connects_tried":   70,
+        "goal_connects_ok":      63
+    },
+    "cost_trace": [
+        [2.4173149999999999, 151.6699944813345],
+        [2.6402109999999999, 144.94022718663172],
+        [2.7860529999999999, 144.10274858393598],
+        [3.192256, 143.43124302143377],
+        [3.5024380000000002, 141.08410121814177],
+        [3.7768989999999998, 141.00095148150908],
+        [4.8155530000000004, 140.82830828544715]
+    ]
+}

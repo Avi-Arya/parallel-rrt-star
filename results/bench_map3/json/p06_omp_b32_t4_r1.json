@@ -1,0 +1,59 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 4,
+    "seed": 2006,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.002237,
+    "vertices": 15296,
+    "plan_length": 328,
+    "path_cost": 6.586342024732831,
+    "time_to_first_solution_s": 0.049431999999999997,
+    "first_solution_cost": 6.9735655837716228,
+    "phase_times_s": {
+        "sample":        0.014192000000000546,
+        "nearest":       13.909835000000008,
+        "near":          2.0015879999999995,
+        "choose_parent": 0.79234599999999022,
+        "rewire":        0.40550699999999879,
+        "goal_check":    0.00047199999999999911,
+        "densify":       0.00023000000000000001,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.039622999999998076,
+        "edge":   1.2184210000000097
+    },
+    "counters": {
+        "iterations":            100896,
+        "samples_drawn":         100896,
+        "samples_valid":         15294,
+        "nn_queries":            100896,
+        "near_queries":          15294,
+        "near_set_total_size":   11572090,
+        "cc_config_calls":       100898,
+        "cc_edge_calls":         59081,
+        "edges_added":           15294,
+        "rewires_applied":       10978,
+        "goal_connects_tried":   6,
+        "goal_connects_ok":      6
+    },
+    "cost_trace": [
+        [0.049431999999999997, 6.9735655837716228],
+        [0.39079700000000001, 6.9617837542883603],
+        [0.87131599999999998, 6.586342024732831]
+    ]
+}

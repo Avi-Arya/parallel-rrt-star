@@ -1,0 +1,53 @@
+{
+    "env": "maze3d",
+    "map": "envs/maze3d.txt",
+    "dim": 3,
+    "planner": "sequential",
+    "threads": 1,
+    "seed": 1001,
+    "config": {
+        "eps": 3,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "max_iters": 500000,
+        "max_near_radius": 8,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": false,
+    "total_time_s": 5.0000119999999999,
+    "vertices": 35307,
+    "plan_length": 0,
+    "path_cost": 0,
+    "time_to_first_solution_s": -1,
+    "first_solution_cost": -1,
+    "phase_times_s": {
+        "sample":        0.0086110000000001186,
+        "nearest":       3.9495170000001782,
+        "near":          0.94999199999992856,
+        "choose_parent": 0.028117000000003962,
+        "rewire":        0.02353500000000134,
+        "goal_check":    0.00053700000000000611,
+        "densify":       0,
+        "other":         0.039702999999887467
+    },
+    "cc_times_s": {
+        "config": 0.0029210000000000616,
+        "edge":   0.028543000000007666
+    },
+    "counters": {
+        "iterations":            181492,
+        "samples_drawn":         181492,
+        "samples_valid":         35306,
+        "nn_queries":            181492,
+        "near_queries":          35306,
+        "near_set_total_size":   3418777,
+        "cc_config_calls":       181494,
+        "cc_edge_calls":         507752,
+        "edges_added":           35306,
+        "rewires_applied":       136178,
+        "goal_connects_tried":   54,
+        "goal_connects_ok":      0
+    },
+    "cost_trace": []
+}

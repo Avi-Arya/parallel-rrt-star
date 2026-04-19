@@ -1,0 +1,62 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 4,
+    "seed": 2005,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0003700000000002,
+    "vertices": 15213,
+    "plan_length": 421,
+    "path_cost": 8.5249800600128545,
+    "time_to_first_solution_s": 0.051971999999999997,
+    "first_solution_cost": 13.600303837370722,
+    "phase_times_s": {
+        "sample":        0.010639000000000124,
+        "nearest":       13.110560999999983,
+        "near":          1.9193179999999983,
+        "choose_parent": 0.73691399999998941,
+        "rewire":        0.64684400000000009,
+        "goal_check":    0.00036499999999999939,
+        "densify":       0.00028600000000000001,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.033616000000000881,
+        "edge":   1.3965429999999486
+    },
+    "counters": {
+        "iterations":            100288,
+        "samples_drawn":         100288,
+        "samples_valid":         15211,
+        "nn_queries":            100288,
+        "near_queries":          15211,
+        "near_set_total_size":   11287545,
+        "cc_config_calls":       100290,
+        "cc_edge_calls":         75920,
+        "edges_added":           15211,
+        "rewires_applied":       21680,
+        "goal_connects_tried":   3,
+        "goal_connects_ok":      3
+    },
+    "cost_trace": [
+        [0.051971999999999997, 13.600303837370722],
+        [0.50952500000000001, 12.448748419185259],
+        [0.70483399999999996, 11.391095941177991],
+        [0.80313000000000001, 9.2513564937424988],
+        [2.3492169999999999, 8.9065047254908745],
+        [3.0210699999999999, 8.5249800600128545]
+    ]
+}

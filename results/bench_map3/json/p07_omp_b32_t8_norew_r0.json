@@ -1,0 +1,63 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 8,
+    "seed": 1007,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 0,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0012489999999996,
+    "vertices": 16017,
+    "plan_length": 414,
+    "path_cost": 8.3030758467726002,
+    "time_to_first_solution_s": 0.76366699999999998,
+    "first_solution_cost": 11.860159760768958,
+    "phase_times_s": {
+        "sample":        0.032460000000000933,
+        "nearest":       21.291612000000029,
+        "near":          2.7313569999999996,
+        "choose_parent": 1.4101709999999976,
+        "rewire":        0,
+        "goal_check":    0.00057999999999999924,
+        "densify":       0.00027599999999999999,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.061260000000003846,
+        "edge":   1.5778930000000169
+    },
+    "counters": {
+        "iterations":            119552,
+        "samples_drawn":         119552,
+        "samples_valid":         16015,
+        "nn_queries":            119552,
+        "near_queries":          16015,
+        "near_set_total_size":   7960823,
+        "cc_config_calls":       119554,
+        "cc_edge_calls":         56571,
+        "edges_added":           16015,
+        "rewires_applied":       0,
+        "goal_connects_tried":   3,
+        "goal_connects_ok":      3
+    },
+    "cost_trace": [
+        [0.76366699999999998, 11.860159760768958],
+        [2.2095280000000002, 11.766085475819338],
+        [2.3105150000000001, 11.650858601945238],
+        [2.9809559999999999, 10.038780944460704],
+        [4.2816239999999999, 9.9850257216557825],
+        [4.7132079999999998, 9.7974687668408293],
+        [4.835915, 8.3030758467726002]
+    ]
+}

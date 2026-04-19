@@ -1,0 +1,64 @@
+{
+    "env": "maze3d",
+    "map": "envs/maze3d.txt",
+    "dim": 3,
+    "planner": "batch_omp",
+    "threads": 8,
+    "seed": 1005,
+    "config": {
+        "batch_size": 32,
+        "eps": 3,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 0,
+        "max_iters": 500000,
+        "max_near_radius": 8,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0014830000000003,
+    "vertices": 68224,
+    "plan_length": 884,
+    "path_cost": 412.03601137474328,
+    "time_to_first_solution_s": 2.067482,
+    "first_solution_cost": 437.15481482549467,
+    "phase_times_s": {
+        "sample":        0.046594000000003202,
+        "nearest":       22.998590999999827,
+        "near":          7.35597999999999,
+        "choose_parent": 0.13563399999999709,
+        "rewire":        0,
+        "goal_check":    0.0015339999999999967,
+        "densify":       8.3999999999999995e-05,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.0090290000000000301,
+        "edge":   0.056631000000004789
+    },
+    "counters": {
+        "iterations":            250752,
+        "samples_drawn":         250752,
+        "samples_valid":         68215,
+        "nn_queries":            250752,
+        "near_queries":          68215,
+        "near_set_total_size":   12387117,
+        "cc_config_calls":       250754,
+        "cc_edge_calls":         672201,
+        "edges_added":           68215,
+        "rewires_applied":       0,
+        "goal_connects_tried":   125,
+        "goal_connects_ok":      76
+    },
+    "cost_trace": [
+        [2.067482, 437.15481482549467],
+        [2.1441870000000001, 436.69834647930429],
+        [2.2182019999999998, 430.83955530532756],
+        [2.6468129999999999, 430.2392463104589],
+        [3.3002379999999998, 416.76004548055369],
+        [3.430507, 414.33573988718985],
+        [4.4311379999999998, 413.85397083348869],
+        [4.9717149999999997, 412.03601137474328]
+    ]
+}

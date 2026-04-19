@@ -1,0 +1,63 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 8,
+    "seed": 3002,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0011510000000001,
+    "vertices": 17178,
+    "plan_length": 475,
+    "path_cost": 9.5907871336036337,
+    "time_to_first_solution_s": 0.83569899999999997,
+    "first_solution_cost": 11.73050848537839,
+    "phase_times_s": {
+        "sample":        0.03249000000000133,
+        "nearest":       22.009146000000012,
+        "near":          2.7990029999999995,
+        "choose_parent": 1.1723989999999944,
+        "rewire":        0.81589299999999976,
+        "goal_check":    0.00043799999999999959,
+        "densify":       0.00030899999999999998,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.057927000000004371,
+        "edge":   2.0886550000000725
+    },
+    "counters": {
+        "iterations":            130304,
+        "samples_drawn":         130304,
+        "samples_valid":         17176,
+        "nn_queries":            130304,
+        "near_queries":          17176,
+        "near_set_total_size":   8622139,
+        "cc_config_calls":       130306,
+        "cc_edge_calls":         100861,
+        "edges_added":           17176,
+        "rewires_applied":       26173,
+        "goal_connects_tried":   4,
+        "goal_connects_ok":      4
+    },
+    "cost_trace": [
+        [0.83569899999999997, 11.73050848537839],
+        [0.83700799999999997, 11.419267193683497],
+        [0.86921899999999996, 11.16557398236001],
+        [1.0616159999999999, 10.690470557216667],
+        [1.664113, 9.92182587177399],
+        [3.6687219999999998, 9.7007345608917444],
+        [3.9233639999999999, 9.5907871336036337]
+    ]
+}

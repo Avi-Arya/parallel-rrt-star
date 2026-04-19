@@ -1,0 +1,63 @@
+{
+    "env": "arm",
+    "map": "envs/map3.txt",
+    "dim": 6,
+    "planner": "batch_omp",
+    "threads": 4,
+    "seed": 3007,
+    "config": {
+        "batch_size": 32,
+        "eps": 0.5,
+        "goal_bias": 0.050000000000000003,
+        "goal_tol": 0.001,
+        "intra_batch_rewire": 1,
+        "max_iters": 500000,
+        "max_near_radius": 1.5,
+        "max_time_s": 5,
+        "target_cost": -1
+    },
+    "success": true,
+    "total_time_s": 5.0023030000000004,
+    "vertices": 14159,
+    "plan_length": 487,
+    "path_cost": 9.8263036128821604,
+    "time_to_first_solution_s": 0.50807500000000005,
+    "first_solution_cost": 11.95565570973355,
+    "phase_times_s": {
+        "sample":        0.013418000000000405,
+        "nearest":       12.841885999999995,
+        "near":          1.8037059999999991,
+        "choose_parent": 0.82616099999999304,
+        "rewire":        0.63546700000000056,
+        "goal_check":    0.00043699999999999924,
+        "densify":       0.000321,
+        "other":         0
+    },
+    "cc_times_s": {
+        "config": 0.040809999999996238,
+        "edge":   1.5410349999999178
+    },
+    "counters": {
+        "iterations":            98272,
+        "samples_drawn":         98272,
+        "samples_valid":         14157,
+        "nn_queries":            98272,
+        "near_queries":          14157,
+        "near_set_total_size":   6776180,
+        "cc_config_calls":       98274,
+        "cc_edge_calls":         74306,
+        "edges_added":           14157,
+        "rewires_applied":       22237,
+        "goal_connects_tried":   5,
+        "goal_connects_ok":      5
+    },
+    "cost_trace": [
+        [0.50807500000000005, 11.95565570973355],
+        [0.58743999999999996, 11.807136237267121],
+        [2.1235059999999999, 11.703748178459328],
+        [3.3166250000000002, 10.967812772890625],
+        [3.7381669999999998, 10.912760177977717],
+        [4.0248799999999996, 10.00468488826805],
+        [4.0938780000000001, 9.8263036128821604]
+    ]
+}
