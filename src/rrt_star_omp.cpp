@@ -455,6 +455,12 @@ RRTStarResult planBatchRRTStar(const Environment& env,
 
         total_candidates_done += K;
 
+        // Optional per-batch callback (used by convergence visualizer).
+        if (cfg.after_batch_cb) {
+            cfg.after_batch_cb(elapsedSeconds(t0, clock_type::now()),
+                               tree, best_goal_cost, best_goal_idx);
+        }
+
         if (cfg.log_every > 0 && ((batch_no + 1) * K) / cfg.log_every !=
                                  (batch_no * K) / cfg.log_every) {
             std::cerr << "[rrt_star_omp] batch=" << (batch_no + 1)

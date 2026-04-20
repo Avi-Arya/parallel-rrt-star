@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "environment.h"
@@ -8,6 +9,19 @@
 #include "rrt_star.h"  // reuses RRTStarNode / RRTStarResult
 
 namespace rrtstar {
+
+// Callback invoked once per batch, AFTER the batch has been merged,
+// rewired, and goal-bookkept. Handy for convergence visualizers that
+// want to capture tree snapshots at specific wall-clock checkpoints
+// during a single run (guaranteed-monotonic cost curve, no rerun noise).
+// Arguments: elapsed seconds since plan start, current tree, current
+// best goal cost (+inf if no solution yet), current best goal node
+// index (-1 if no solution yet).
+using BatchCallback = std::function<void(
+    double /*elapsed_s*/,
+    const std::vector<RRTStarNode>& /*tree*/,
+    double /*best_goal_cost*/,
+    int    /*best_goal_idx*/)>;
 
 struct BatchRRTStarConfig {
     // Same algorithm knobs as the sequential planner.
@@ -34,6 +48,9 @@ struct BatchRRTStarConfig {
     bool     intra_batch_rewire   = true;
 
     int64_t  log_every            = 0;
+
+    // Optional: invoked after each batch merge. Defaults to empty.
+    BatchCallback after_batch_cb;
 };
 
 // OpenMP-parallel "batch RRT*": per outer iteration, sample K candidates in

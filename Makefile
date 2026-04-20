@@ -55,10 +55,12 @@ SRC_SEQ    := $(SRCDIR)/rrt_star.cpp
 SRC_OMP    := $(SRCDIR)/rrt_star.cpp $(SRCDIR)/rrt_star_omp.cpp
 HEADERS    := $(wildcard $(SRCDIR)/*.h)
 
-.PHONY: all seq omp clean print-config
+.PHONY: all seq omp convergence_test convergence_viz clean print-config
 all: seq omp
 seq: $(BINDIR)/rrt_star
 omp: $(BINDIR)/rrt_star_omp
+convergence_test: $(BINDIR)/convergence_test
+convergence_viz: $(BINDIR)/convergence_viz
 
 $(BINDIR)/rrt_star: $(SRC_COMMON) $(SRC_SEQ) $(SRCDIR)/main.cpp $(HEADERS) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) -I$(SRCDIR) \
@@ -68,6 +70,26 @@ $(BINDIR)/rrt_star: $(SRC_COMMON) $(SRC_SEQ) $(SRCDIR)/main.cpp $(HEADERS) | $(B
 $(BINDIR)/rrt_star_omp: $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/main.cpp $(HEADERS) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) $(OMP_CXXFLAGS) -DRRTSTAR_WITH_OMP -I$(SRCDIR) \
 	    $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/main.cpp \
+	    -o $@ $(OMP_LDFLAGS)
+
+# Standalone convergence test: trivial hardcoded environment, sequential
+# vs parallel, reports the cost trace so you can eyeball whether rewire
+# is actually straightening paths over time.
+#   make convergence_test && bin/convergence_test 30
+$(BINDIR)/convergence_test: $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/convergence_test.cpp $(HEADERS) | $(BINDIR)
+	$(CXX) $(CXXFLAGS) $(OMP_CXXFLAGS) -DRRTSTAR_WITH_OMP -I$(SRCDIR) \
+	    $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/convergence_test.cpp \
+	    -o $@ $(OMP_LDFLAGS)
+
+# Convergence visualizer: hardcoded 2D env, dumps tree + plan snapshots
+# at a few time checkpoints. Uses the parallel batch planner (t=8, b=64)
+# so the figure demonstrates rewire convergence for the OMP planner.
+# Paired with scripts/plot_convergence.py to produce the 4-panel
+# "rewire over time" figure.
+#   make convergence_fig
+$(BINDIR)/convergence_viz: $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/convergence_viz.cpp $(HEADERS) | $(BINDIR)
+	$(CXX) $(CXXFLAGS) $(OMP_CXXFLAGS) -DRRTSTAR_WITH_OMP -I$(SRCDIR) \
+	    $(SRC_COMMON) $(SRC_OMP) $(SRCDIR)/convergence_viz.cpp \
 	    -o $@ $(OMP_LDFLAGS)
 
 $(BINDIR):
@@ -141,3 +163,13 @@ SEED ?= 42
 ARGS ?= --seed $(SEED) --max-time 2.0
 demo: omp seq
 	@python3 scripts/demo.py $(ARGS)
+
+# "Growth of the RRT* tree over time" figure. Runs the sequential planner
+# at four budgets on a hardcoded 2D environment and produces a 4-panel
+# PNG at results/convergence/convergence.png.
+.PHONY: convergence_fig
+convergence_fig: $(BINDIR)/convergence_viz
+	@mkdir -p results/convergence
+	@$(BINDIR)/convergence_viz results/convergence
+	@python3 scripts/plot_convergence.py results/convergence \
+	    --suptitle "Parallel RRT* (t=8, b=64): tree growth over time & its effect on the solution"
