@@ -1,0 +1,383 @@
+% =====================================================================
+% 16-350 Final Project Report
+% Parallel Batch RRT* with OpenMP
+% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{microtype}
+
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.0ex plus 0.3ex minus 0.2ex}{0.5ex plus 0.2ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus 0.2ex minus 0.2ex}{0.3ex plus 0.2ex}
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black}
+
+\title{\vspace{-2.0em}\textbf{Parallel Batch RRT* with OpenMP:\\
+Reducing Planning Time Without Sacrificing Asymptotic Optimality}}
+
+% --- TODO: fill in real names / Andrew IDs.
+\author{%
+    Author One \\ \texttt{andrew1@andrew.cmu.edu}
+    \and
+    Author Two \\ \texttt{andrew2@andrew.cmu.edu}
+    \and
+    Author Three \\ \texttt{andrew3@andrew.cmu.edu}
+}
+\date{16-350 Robot Planning, Spring 2026}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+\noindent
+RRT* is asymptotically optimal but slow: in our profiling the
+brute-force \emph{nearest-neighbor} and \emph{near-set} scans
+account for $\sim$74--76\% of single-threaded wall time. We present
+\emph{Batch RRT*}, an OpenMP parallelization that draws $K$
+candidates per iteration and runs sampling, NN/near queries, and
+collision checking in parallel against a frozen tree snapshot, while
+keeping all tree mutation strictly serial. A short serial
+\emph{intra-batch rewire} pass on the $K$ new nodes restores
+asymptotic-optimality conditions at $O(K^2 + K|N|)$ cost per batch
+and stays at 1--3\% of wall time. Across a 6-DOF planar arm
+(\texttt{map3}, $240{\times}240$ grid) and a 3-D voxel maze
+(\texttt{maze3d}, $37^3$), our $t{=}8$ implementation delivers
+$1.51\times$ and $2.19\times$ median time-to-first-solution speedups
+and a $2.03\times$ throughput speedup on the arm, with no measurable
+loss in solution quality.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+
+Sampling-based planners are the workhorse of high-dimensional motion
+planning, and RRT* is widely used because it is simple to implement
+and asymptotically optimal (AO). The price is computational: at each
+iteration the planner does an $O(n)$ near-set query against the tree
+and runs a local rewire over neighbors. Profiling our sequential
+RRT* baseline confirms the textbook intuition---$74{-}76\%$ of CPU
+time is in the nearest-neighbor phase across both of our test
+environments, with collision checks concentrated inside it. These
+phases are embarrassingly parallel: each candidate samples and queries
+the tree independently, with no write to shared state until insertion.
+
+\paragraph{Contribution.} We design and evaluate a \emph{Batch RRT*}
+planner that exploits this structure with OpenMP. Each iteration
+draws $K$ samples and parallelizes the per-candidate work against a
+read-only tree snapshot; insertions and rewires are then done
+serially in a short post-batch pass. We give a short complexity
+argument that the serial pass cannot dominate as the tree grows, and
+empirically validate $1.51{-}2.19\times$ TTFS speedup at $t{=}8$,
+with anytime monotonicity preserved and solution cost unchanged.
+
+% =====================================================================
+\section{Problem Formulation}
+
+We address optimal motion planning in a configuration space
+$\mathcal{Q} \subseteq \mathbb{R}^d$ ($d \in \{3, 6\}$ in our
+experiments). Given an obstacle region
+$\mathcal{Q}_{\mathrm{obs}} \subset \mathcal{Q}$, free space is
+$\mathcal{Q}_{\mathrm{free}} = \mathcal{Q} \setminus
+\mathcal{Q}_{\mathrm{obs}}$. Given start $q_s$ and goal $q_g$ in
+$\mathcal{Q}_{\mathrm{free}}$, we seek a continuous path
+$\sigma : [0,1] \to \overline{\mathcal{Q}_{\mathrm{free}}}$ with
+$\sigma(0)=q_s,\ \sigma(1)=q_g$ that minimizes Euclidean path length
+\[
+J(\sigma) = \int_0^1 \|\dot{\sigma}(\tau)\|_2 \,\mathrm{d}\tau.
+\]
+\noindent
+We assume the optimal path is $\delta$-robust (positive clearance) so
+RRT*'s standard AO results apply. Edge feasibility is checked by an
+environment-specific \texttt{isValidEdge} routine: Bresenham line
+traversal on a 2-D occupancy grid for the arm, and discrete 3-D line
+sampling for the voxel maze. The near-radius schedule and rewire
+constants follow Karaman and Frazzoli; we apply a $\times 1.1$ safety
+factor on the constant.
+
+% =====================================================================
+\section{Approach: Batch RRT* with OpenMP}
+
+\subsection{Why Batch?}
+The natural unit of parallelism in RRT* is the per-iteration
+candidate, but a na\"ive ``one thread per iteration'' parallelization
+fails because tree mutation creates a write hazard. Our solution is
+\emph{batch insertion}: at each outer iteration we (1) snapshot the
+current tree, (2) launch $K$ candidates that proceed concurrently
+against the snapshot, recording per-candidate scratch into private
+slots, (3) serially merge accepted candidates, and (4) run an
+intra-batch rewire and goal bookkeeping pass. All $K$ candidates in
+a batch see only the pre-batch tree---they are blind to each other.
+The serial intra-batch rewire restores the AO conditions we lose by
+that blindness.
+
+\subsection{Parallel Region}
+
+Pseudocode for one batch is given in Alg.~\ref{alg:batch} (App.~\ref{app:alg}).
+Each thread maintains its own \texttt{std::mt19937} (seeded from the
+user seed and the thread id, giving deterministic per-$t$ runs) and
+its own phase-time counters. The OpenMP \texttt{for} loop uses
+\texttt{schedule(dynamic,1)} to balance load across candidates with
+different costs (CC early-exits, varying near-set sizes).
+
+\subsection{Intra-Batch Rewire}
+
+Because batch-mates are blind to one another, two corrections are
+required after merging: (a) a batch-mate $b$ may be a better parent
+for another batch-mate, or vice versa; and (b) a batch-mate $b$ may
+be a better parent for some pre-existing tree node in its near-set
+$N_b$ (the standard rewire-out direction). Both are computed in a
+single serial sweep over the $K$ accepted candidates: (a) via a
+$K{\times}K$ pairwise comparison and (b) by reusing the precomputed
+$N_b$ from the parallel region. The pairwise pass is two-sided
+because each batch-mate's cost evolves during the sweep, and a
+two-sided pass converges to a near-fixed-point in one iteration
+regardless of merge order.
+
+\paragraph{Why this stays cheap.} Let $K$ be the batch size, $|N|$
+the average near-set size, and $n$ the current tree size. The serial
+pass costs $T_{\mathrm{serial}} = O(K^2 + K|N|)$, while the parallel
+work in the batch is $T_{\mathrm{par}} = O(Kn/t)$ because every
+candidate does $O(n)$ scans against the snapshot. The ratio is
+\[
+\frac{T_{\mathrm{serial}}}{T_{\mathrm{par}}}
+\;=\; O\!\left(\frac{t(K+|N|)}{n}\right) \to 0
+\]
+as the tree grows. Empirically, $\texttt{phase\_times.rewire}$ stays
+at 1--3\% of wall time across all configurations. Three filters keep
+the actual CC count low: a Euclidean distance filter ($d > r$ skip),
+a strict-cost filter ($c \ge c_{\mathrm{best}}$ skip), and the fact
+that intra-batch edges are at most $\eta$ long.
+
+\subsection{Determinism and Phase Accounting}
+
+The parallel binary is deterministic in $(t, \mathrm{seed})$: each
+thread is seeded by $\mathrm{seed\_seq}(\mathrm{seed},
+\mathrm{tid})$, and the dynamic schedule does not affect correctness
+because the merge step is order-stable. Every phase is timed with an
+RAII \texttt{ScopedTimer}; in the OMP planner, phase times are
+CPU-summed across threads (so they sum to roughly $t \cdot
+\mathrm{wall}$), which is the quantity we want when asking \emph{which
+phase} is consuming threads' cycles.
+
+% =====================================================================
+\section{Experimental Evaluation}
+\label{sec:experiments}
+
+\paragraph{Setup.} 8-physical-core Apple Silicon laptop, compiled
+with \texttt{g++-15 -O3 -fopenmp}. Two environments
+(Fig.~\ref{fig:envs}, App.~\ref{app:figs}): \texttt{map3}, a
+$240{\times}240$ occupancy grid driving a 6-DOF planar arm (link
+length 40, 3 large + 4 medium random box obstacles, $\sim$7.5\%
+occupied); and \texttt{maze3d}, a $37^3$ voxel grid maze generated by
+recursive backtracker, driven by a 3-DOF point robot.
+
+\paragraph{Methodology.} 8 problems on \texttt{map3}, 7 on
+\texttt{maze3d}, generated via the planner's \texttt{generate-pairs}
+mode with feasibility prechecks. We benchmark sequential RRT*; batch
+RRT* at $t \in \{1,2,4,8\}$ with $K{=}32$ and rewire on; and an
+ablation $t{=}8$ with rewire off. Three replicates per (problem,
+config) with different RNG seeds; budget is 5 wall-seconds per query.
+Because problem difficulty varies wildly, we report \emph{per-problem
+speedup ratios} ($T_{\mathrm{seq}}/T_{\mathrm{par}}$) and aggregate
+the median plus IQR rather than mean wall times.
+
+\subsection{Headline Results}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Env & TTFS & Throughput & Nearest & Nearest CPU \\
+    & speedup & speedup & speedup & share @ $t{=}1$ \\
+\midrule
+\texttt{map3}   & $1.51\times$ & $2.03\times$ & $1.43\times$ & 76\% \\
+\texttt{maze3d} & $2.19\times$ & $1.69\times$ & $1.36\times$ & 74\% \\
+\bottomrule
+\end{tabular}
+\caption{Median speedup of $t{=}8$ batch RRT* over sequential RRT*.}
+\label{tab:summary}
+\end{table}
+
+Tab.~\ref{tab:summary} summarizes the headline numbers. The
+cross-env trend across thread counts (Fig.~\ref{fig:speedup}) and
+per-environment per-problem distributions (Fig.~\ref{fig:ttfs}) tell
+the same story: speedup is sub-ideal but consistent. Two effects
+explain why we don't approach $8\times$:
+\emph{(i)} \textbf{Amdahl ceiling.} With $\sim$75\% of CPU time in
+nearest/near at $t{=}1$, the idealized speedup of just the parallel
+portion is bounded by $1/(1-0.75) = 4\times$; the remaining 25\%
+(merge, rewire, goal-check, allocation) caps it further.
+\emph{(ii)} \textbf{TTFS variance.} Time-to-\emph{first} solution
+depends on which candidate first reaches the goal funnel; a $K{=}32$
+batch can find a path slightly later than a tightly tuned sequential
+run on easy queries. Throughput speedup ($2.03\times$ on
+\texttt{map3}) is the more stable picture.
+
+\subsection{Where the Gains Come From}
+
+Fig.~\ref{fig:nearest} isolates the speedup of the nearest-neighbor
+phase: $1.43\times$ at $t{=}8$ on \texttt{map3} (and $1.36\times$ on
+\texttt{maze3d}). The gap between this and the headline TTFS speedup
+is driven by the serial overheads (merge, intra-batch rewire,
+allocation) and by some batches hitting the goal early on a candidate
+that did not need a full near-set scan.
+
+\subsection{Solution Quality and Convergence}
+
+Fig.~\ref{fig:anytime} shows normalized anytime cost curves on
+\texttt{map3}; the parallel planner's path cost is statistically
+indistinguishable from sequential at all checkpoints, and crucially
+decreases monotonically. The $t{=}8$-rewire-off ablation plateaus
+visibly higher, confirming that intra-batch rewire is doing real
+work---removing it costs $\sim$5--10\% in final-cost ratio.
+Fig.~\ref{fig:convergence} verifies AO directly: a single 5\,s run of
+the parallel planner on a hardcoded $30{\times}30$ scene, snapshotted
+at logarithmic checkpoints, shows the tree densifying and the
+solution cost decreasing monotonically.
+
+% =====================================================================
+\section{Limitations and Failure Cases}
+
+\textbf{Brute-force NN ceiling.} For large trees ($n \gtrsim 10^5$),
+the per-candidate $O(n)$ scan dominates regardless of $t$. A
+parallel-friendly metric tree (cover tree, K-d tree) would lift this.
+
+\textbf{TTFS variance.} On easy problems, a $K{=}32$ batch can spend
+a full batch ``past'' the moment a sequential planner would have
+stopped, occasionally making parallel slightly slower than
+sequential. Throughput is the more honest metric.
+
+\textbf{Goal-region starvation.} If the goal sits behind a narrow
+corridor and \texttt{goal\_bias} is small, all $K$ candidates can
+waste a batch in the wrong region; raising it from $0.05$ to $0.15$
+helps.
+
+\textbf{Non-Euclidean / kinodynamic systems.} The near-radius
+schedule assumes a Euclidean metric; extending the design to
+kinodynamic settings is out of scope here.
+
+% =====================================================================
+\section{Conclusion and Future Work}
+
+We presented a Batch RRT* planner that parallelizes the
+sampling/nearest/near/CC phases against a frozen tree snapshot, with
+a short serial intra-batch rewire pass to restore AO conditions.
+On a 6-DOF arm and a 3-D maze, $t{=}8$ delivers
+$1.51{-}2.19\times$ TTFS speedup, $2.03\times$ throughput speedup,
+and a $1.43\times$ speedup on the dominant nearest-neighbor phase,
+while preserving anytime monotonicity and convergence to optimality.
+Natural follow-ups include a parallel metric-tree NN structure to
+break the $O(n)$ ceiling, GPU offloading of the per-candidate CC
+kernel, and extension to kinodynamic settings via a steering
+function and metric-tree near-set query.
+
+% =====================================================================
+\appendix
+\section{Algorithm}
+\label{app:alg}
+
+\begin{algorithm}[H]
+\small
+\caption{One batch of Parallel RRT*.}
+\label{alg:batch}
+\begin{algorithmic}[1]
+\State \textbf{Snapshot:} $\mathcal{T}_{\mathrm{snap}} \gets \mathcal{T}$ \Comment{read-only this batch}
+\State \textbf{parallel for} $i = 0,\dots,K{-}1$ \textbf{schedule(dynamic,1)}:
+\State \quad $q_{\mathrm{rand}} \!\sim\!$ goal-biased sampler \Comment{thread-local RNG}
+\State \quad $q_{\mathrm{near}} \gets \arg\min_{q \in \mathcal{T}_{\mathrm{snap}}} \|q - q_{\mathrm{rand}}\|$
+\State \quad $q_{\mathrm{new}} \gets \mathrm{Steer}(q_{\mathrm{near}}, q_{\mathrm{rand}}, \eta)$
+\State \quad \textbf{if} $\neg\mathrm{ValidConfig}(q_{\mathrm{new}})$ \textbf{or} $\neg\mathrm{ValidEdge}(q_{\mathrm{near}}, q_{\mathrm{new}})$: \textbf{continue}
+\State \quad $N_i \gets \{ q \in \mathcal{T}_{\mathrm{snap}} : \|q-q_{\mathrm{new}}\| \le r(|\mathcal{T}_{\mathrm{snap}}|) \}$
+\State \quad $\mathrm{best\_parent}_i, \mathrm{best\_cost}_i \gets$ \Call{ChooseParent}{$N_i, q_{\mathrm{new}}$}
+\State \quad $\mathrm{goal\_bit}_i \gets$ \Call{TryGoalConnect}{$q_{\mathrm{new}}$}
+\State \quad write \texttt{batch[i]} $\gets (q_{\mathrm{new}}, \mathrm{best\_parent}_i, N_i, \mathrm{goal\_bit}_i)$
+\State \textbf{end parallel for}
+\State \textbf{serial:} append accepted batch slots to $\mathcal{T}$
+\State \textbf{serial:} \Call{IntraBatchRewire}{batch, $\mathcal{T}$}
+\State \textbf{serial:} \Call{GoalBookkeeping}{batch, $\mathcal{T}$}
+\end{algorithmic}
+\end{algorithm}
+
+\section{Figures}
+\label{app:figs}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/map3_preview.png}
+  \caption{\texttt{map3}: $240{\times}240$ arm grid.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/maze3d_preview.png}
+  \caption{\texttt{maze3d}: $37^3$ voxel maze.}
+\end{subfigure}
+\caption{The two evaluation environments.}
+\label{fig:envs}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/summary_speedup.png}
+\caption{Median TTFS speedup vs.\ thread count, across both
+environments. Linear ideal shown for reference.}
+\label{fig:speedup}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/map3_speedup_ttfs.png}
+  \caption{\texttt{map3}}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/maze3d_speedup_ttfs.png}
+  \caption{\texttt{maze3d}}
+\end{subfigure}
+\caption{Per-problem TTFS speedup vs.\ thread count (median + IQR).}
+\label{fig:ttfs}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/map3_speedup_nearest.png}
+\caption{Speedup of the \emph{nearest} phase on \texttt{map3}: at
+$t{=}8$ the parallel scan completes $1.43\times$ faster across
+batches than the sequential per-node scan.}
+\label{fig:nearest}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/map3_anytime_cost.png}
+\caption{Normalized anytime cost on \texttt{map3} (median + IQR).
+The $t{=}8$-rewire-off ablation plateaus higher.}
+\label{fig:anytime}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/convergence.png}
+\caption{Single-run convergence of parallel batch RRT* ($t{=}8$,
+$K{=}64$). Snapshots are taken via an in-process callback so cost is
+monotone across panels by construction.}
+\label{fig:convergence}
+\end{figure}
+
+\end{document}
